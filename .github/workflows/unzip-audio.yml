@@ -1,0 +1,29 @@
+name: Unzip name audio
+on:
+  push:
+    paths:
+      - 'baraem-names-batch*.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract clips
+        run: |
+          mkdir -p audio/names manifests staging
+          for z in baraem-names-batch*.zip; do unzip -o -q "$z" -d staging; done
+          mv staging/*.mp3 audio/names/
+          mv staging/manifest-batch*.csv manifests/ || true
+          mv -f staging/names.js names.js
+          rm -rf staging baraem-names-batch*.zip
+          ls audio/names/*.mp3 | wc -l
+      - name: Commit extracted audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add 1002 name clips (334 names x 3) and names.js index"
+          git push
